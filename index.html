@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Bartlporn — Game Servers</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;900&family=Crimson+Pro:ital,wght@0,300;0,400;1,300&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #05060a;
+      --bg2: #080b12;
+      --gold: #c9a84c;
+      --gold2: #e8c97a;
+      --gold3: #f5e4a8;
+      --ember: #ff5a1f;
+      --steel: #8fa3bc;
+      --text: #dde4ef;
+      --muted: #4a5568;
+      --border: rgba(201,168,76,0.15);
+      --border2: rgba(201,168,76,0.06);
+      --surface: rgba(255,255,255,0.025);
+      --green: #3effa0;
+    }
+
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Crimson Pro', Georgia, serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+      cursor: default;
+    }
+
+    /* ── CANVAS PARTICLES ── */
+    #particles {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── NOISE GRAIN ── */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: -200%;
+      width: 400%; height: 400%;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='1'/%3E%3C/svg%3E");
+      opacity: 0.022;
+      pointer-events: none;
+      z-index: 9998;
+      animation: grainShift 0.5s steps(1) infinite;
+    }
+
+    @keyframes grainShift {
+      0%   { transform: translate(0,0); }
+      20%  { transform: translate(-5%,-5%); }
+      40%  { transform: translate(5%,10%); }
+      60%  { transform: translate(-10%,5%); }
+      80%  { transform: translate(10%,-10%); }
+      100% { transform: translate(-5%,5%); }
+    }
+
+    /* ── HERO ── */
+    .hero {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 60px 24px;
+      z-index: 1;
+    }
+
+    .hero-glow {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 70% 50% at 50% 0%, rgba(201,168,76,0.07) 0%, transparent 65%),
+        radial-gradient(ellipse 50% 40% at 50% 100%, rgba(255,90,31,0.04) 0%, transparent 60%),
+        radial-gradient(ellipse 100% 60% at 50% 50%, rgba(5,6,10,0) 0%, var(--bg) 100%);
+      pointer-events: none;
+    }
+
+    .hero-line {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      margin-bottom: 40px;
+    }
+
+    .hero-line-bar {
+      height: 1px;
+      width: 80px;
+      background: linear-gradient(90deg, transparent, var(--gold));
+    }
+
+    .hero-line-bar.right {
+      background: linear-gradient(90deg, var(--gold), transparent);
+    }
+
+    .hero-eyebrow {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 5px;
+      color: var(--gold);
+      text-transform: uppercase;
+    }
+
+    .hero-title {
+      font-family: 'Cinzel', serif;
+      font-weight: 900;
+      font-size: clamp(56px, 12vw, 140px);
+      line-height: 0.9;
+      letter-spacing: -1px;
+      position: relative;
+      margin-bottom: 8px;
+    }
+
+    .hero-title .line1 {
+      display: block;
+      background: linear-gradient(135deg, var(--gold3) 0%, var(--gold) 40%, var(--gold2) 70%, #a07828 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-title .line2 {
+      display: block;
+      font-size: 0.38em;
+      font-weight: 400;
+      letter-spacing: 12px;
+      color: var(--steel);
+      -webkit-text-fill-color: var(--steel);
+      margin-top: 12px;
+      font-family: 'DM Mono', monospace;
+    }
+
+    .hero-divider {
+      width: 1px;
+      height: 60px;
+      background: linear-gradient(180deg, var(--gold), transparent);
+      margin: 40px auto;
+      opacity: 0.5;
+    }
+
+    .hero-sub {
+      font-size: 18px;
+      font-weight: 300;
+      font-style: italic;
+      color: var(--steel);
+      max-width: 460px;
+      line-height: 1.7;
+      margin-bottom: 48px;
+    }
+
+    .hero-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 40px;
+      border: 1px solid var(--gold);
+      color: var(--gold2);
+      font-family: 'Cinzel', serif;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      text-decoration: none;
+      position: relative;
+      transition: all 0.3s;
+      background: rgba(201,168,76,0.04);
+    }
+
+    .hero-cta::before {
+      content: '';
+      position: absolute;
+      inset: -1px;
+      border: 1px solid transparent;
+      transition: border-color 0.3s;
+    }
+
+    .hero-cta:hover {
+      background: rgba(201,168,76,0.1);
+      box-shadow: 0 0 40px rgba(201,168,76,0.15), inset 0 0 20px rgba(201,168,76,0.05);
+      color: var(--gold3);
+    }
+
+    .hero-scroll {
+      position: absolute;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      font-family: 'DM Mono', monospace;
+      font-size: 9px;
+      letter-spacing: 4px;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .scroll-line {
+      width: 1px;
+      height: 50px;
+      background: linear-gradient(180deg, var(--muted), transparent);
+      animation: scrollPulse 2s ease infinite;
+    }
+
+    @keyframes scrollPulse {
+      0%, 100% { opacity: 0.3; transform: scaleY(1); transform-origin: top; }
+      50% { opacity: 0.8; }
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 48px;
+      height: 64px;
+      background: rgba(5,6,10,0.9);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border2);
+    }
+
+    .nav-logo {
+      font-family: 'Cinzel', serif;
+      font-size: 15px;
+      letter-spacing: 3px;
+      font-weight: 600;
+      color: var(--gold);
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 32px;
+      list-style: none;
+    }
+
+    .nav-links a {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+
+    .nav-links a:hover { color: var(--gold2); }
+
+    .nav-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 2px;
+      color: var(--green);
+    }
+
+    .nav-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+      animation: dotPulse 2.5s ease infinite;
+    }
+
+    @keyframes dotPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    /* ── SECTION ── */
+    section {
+      position: relative;
+      z-index: 1;
+      padding: 100px 48px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .section-header {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 24px;
+      margin-bottom: 64px;
+    }
+
+    .section-ornament {
+      font-family: 'Cinzel', serif;
+      font-size: 11px;
+      letter-spacing: 5px;
+      color: var(--gold);
+      text-transform: uppercase;
+      opacity: 0.7;
+    }
+
+    .section-rule {
+      height: 1px;
+      background: linear-gradient(90deg, var(--border), transparent);
+    }
+
+    .section-num {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 2px;
+    }
+
+    /* ── SERVER CARDS ── */
+    .servers-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 2px;
+    }
+
+    .server-card {
+      position: relative;
+      background: var(--bg2);
+      padding: 36px 32px;
+      border: 1px solid var(--border2);
+      transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+      overflow: hidden;
+      opacity: 0;
+      transform: translateY(24px);
+      animation: cardReveal 0.6s cubic-bezier(0.23, 1, 0.32, 1) both;
+    }
+
+    .server-card:nth-child(1) { animation-delay: 0.1s; }
+    .server-card:nth-child(2) { animation-delay: 0.2s; }
+    .server-card:nth-child(3) { animation-delay: 0.3s; }
+    .server-card:nth-child(4) { animation-delay: 0.4s; }
+    .server-card:nth-child(5) { animation-delay: 0.5s; }
+
+    @keyframes cardReveal {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .server-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent 0%, var(--card-gold, var(--gold)) 50%, transparent 100%);
+      opacity: 0;
+      transition: opacity 0.4s;
+    }
+
+    .server-card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse 60% 40% at var(--mx, 50%) var(--my, 50%),
+        rgba(201,168,76,0.04) 0%, transparent 70%);
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+    }
+
+    .server-card:hover {
+      border-color: var(--border);
+      background: rgba(10,12,20,0.9);
+      transform: translateY(-2px);
+      box-shadow:
+        0 24px 60px rgba(0,0,0,0.5),
+        0 0 0 1px rgba(201,168,76,0.08);
+    }
+
+    .server-card:hover::before { opacity: 1; }
+    .server-card:hover::after { opacity: 1; }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 28px;
+    }
+
+    .card-badge {
+      font-family: 'DM Mono', monospace;
+      font-size: 9px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 0;
+    }
+
+    .badge-online {
+      color: var(--green);
+      border: 1px solid rgba(62,255,160,0.2);
+      background: rgba(62,255,160,0.04);
+    }
+
+    .badge-soon {
+      color: var(--muted);
+      border: 1px solid rgba(74,85,104,0.3);
+      background: rgba(74,85,104,0.05);
+    }
+
+    .card-icon {
+      width: 44px; height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      border: 1px solid var(--border2);
+      background: rgba(201,168,76,0.03);
+    }
+
+    .card-game-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 9px;
+      letter-spacing: 4px;
+      color: var(--gold);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+      opacity: 0.7;
+    }
+
+    .card-name {
+      font-family: 'Cinzel', serif;
+      font-size: 26px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      color: #fff;
+      margin-bottom: 12px;
+      line-height: 1;
+    }
+
+    .card-desc {
+      font-size: 15px;
+      font-weight: 300;
+      font-style: italic;
+      color: var(--steel);
+      line-height: 1.65;
+      margin-bottom: 28px;
+    }
+
+    .card-ip-block {
+      border: 1px solid var(--border2);
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+      background: rgba(0,0,0,0.3);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card-ip-block::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 2px;
+      background: linear-gradient(180deg, var(--gold), transparent);
+      opacity: 0.5;
+    }
+
+    .ip-text-group { flex: 1; min-width: 0; }
+
+    .ip-micro {
+      font-family: 'DM Mono', monospace;
+      font-size: 9px;
+      letter-spacing: 3px;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .ip-addr {
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      color: var(--text);
+      letter-spacing: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .copy-btn {
+      background: none;
+      border: 1px solid var(--border);
+      padding: 6px 14px;
+      font-family: 'DM Mono', monospace;
+      font-size: 9px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--gold);
+      cursor: pointer;
+      transition: all 0.2s;
+      flex-shrink: 0;
+    }
+
+    .copy-btn:hover {
+      background: rgba(201,168,76,0.1);
+      border-color: var(--gold);
+      box-shadow: 0 0 16px rgba(201,168,76,0.1);
+    }
+
+    .copy-btn.copied {
+      border-color: var(--green);
+      color: var(--green);
+      background: rgba(62,255,160,0.05);
+    }
+
+    .join-btn {
+      display: block;
+      width: 100%;
+      padding: 14px;
+      text-align: center;
+      background: linear-gradient(135deg, rgba(201,168,76,0.12) 0%, rgba(201,168,76,0.06) 100%);
+      border: 1px solid var(--gold);
+      color: var(--gold2);
+      font-family: 'Cinzel', serif;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 5px;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .join-btn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(201,168,76,0.15), transparent);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .join-btn:hover {
+      background: linear-gradient(135deg, rgba(201,168,76,0.2), rgba(201,168,76,0.08));
+      box-shadow: 0 0 30px rgba(201,168,76,0.12), inset 0 0 20px rgba(201,168,76,0.05);
+      color: var(--gold3);
+    }
+
+    .join-btn:hover::before { opacity: 1; }
+
+    .join-btn-disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+      border-color: var(--muted);
+      color: var(--muted);
+      background: transparent;
+    }
+
+    .join-btn-disabled:hover {
+      background: transparent;
+      box-shadow: none;
+    }
+
+    /* ── STATS ── */
+    .stats-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border: 1px solid var(--border2);
+      margin-bottom: 2px;
+    }
+
+    .stat-cell {
+      padding: 36px 28px;
+      text-align: center;
+      border-right: 1px solid var(--border2);
+      position: relative;
+      overflow: hidden;
+      background: var(--bg2);
+    }
+
+    .stat-cell:last-child { border-right: none; }
+
+    .stat-cell::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 50%; transform: translateX(-50%);
+      width: 40px; height: 1px;
+      background: var(--gold);
+      opacity: 0.4;
+    }
+
+    .stat-num {
+      font-family: 'Cinzel', serif;
+      font-size: 38px;
+      font-weight: 900;
+      background: linear-gradient(135deg, var(--gold3), var(--gold));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+
+    .stat-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 9px;
+      letter-spacing: 3px;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    /* ── HOW TO JOIN ── */
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 2px;
+    }
+
+    .step-card {
+      background: var(--bg2);
+      border: 1px solid var(--border2);
+      padding: 36px 28px;
+      position: relative;
+    }
+
+    .step-number {
+      font-family: 'Cinzel', serif;
+      font-size: 64px;
+      font-weight: 900;
+      color: rgba(201,168,76,0.06);
+      line-height: 1;
+      margin-bottom: 20px;
+    }
+
+    .step-title {
+      font-family: 'Cinzel', serif;
+      font-size: 14px;
+      letter-spacing: 2px;
+      color: var(--gold2);
+      margin-bottom: 10px;
+    }
+
+    .step-body {
+      font-size: 14px;
+      font-weight: 300;
+      color: var(--steel);
+      line-height: 1.65;
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      position: relative;
+      z-index: 1;
+      border-top: 1px solid var(--border2);
+      padding: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 24px;
+    }
+
+    .footer-logo {
+      font-family: 'Cinzel', serif;
+      font-size: 18px;
+      letter-spacing: 4px;
+      font-weight: 600;
+      color: var(--gold);
+    }
+
+    .footer-tagline {
+      font-size: 14px;
+      font-style: italic;
+      font-weight: 300;
+      color: var(--muted);
+    }
+
+    .footer-copy {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 2px;
+      color: var(--muted);
+    }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 768px) {
+      nav { padding: 0 24px; }
+      nav .nav-links { display: none; }
+      section { padding: 60px 24px; }
+      .stats-strip { grid-template-columns: repeat(2, 1fr); }
+      .steps-grid { grid-template-columns: repeat(2, 1fr); }
+      footer { padding: 32px 24px; }
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="particles"></canvas>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">BARTLPORN</div>
+  <ul class="nav-links">
+    <li><a href="#servers">Servers</a></li>
+    <li><a href="#join">How to Join</a></li>
+    <li><a href="#">Discord</a></li>
+    <li><a href="#">Rules</a></li>
+    <li><a href="#">Support</a></li>
+  </ul>
+  <div class="nav-status">
+    <div class="nav-dot"></div>
+    All Systems Online
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-glow"></div>
+
+  <div class="hero-line">
+    <div class="hero-line-bar"></div>
+    <span class="hero-eyebrow">Premium Game Servers</span>
+    <div class="hero-line-bar right"></div>
+  </div>
+
+  <h1 class="hero-title">
+    <span class="line1">Bartlporn</span>
+    <span class="line2">Game Servers</span>
+  </h1>
+
+  <div class="hero-divider"></div>
+
+  <p class="hero-sub">
+    Uncompromising performance. Zero tolerance for lag. Built for those who demand the best.
+  </p>
+
+  <a href="#servers" class="hero-cta">
+    View Servers
+    <svg width="14" height="10" viewBox="0 0 14 10" fill="none">
+      <path d="M0 5h12M8 1l4 4-4 4" stroke="currentColor" stroke-width="1.2"/>
+    </svg>
+  </a>
+
+  <div class="hero-scroll">
+    <span>Scroll</span>
+    <div class="scroll-line"></div>
+  </div>
+</div>
+
+<!-- STATS -->
+<div style="max-width:1200px; margin:0 auto; padding:0 48px; position:relative; z-index:1;">
+  <div class="stats-strip">
+    <div class="stat-cell">
+      <div class="stat-num">5</div>
+      <div class="stat-label">Active Servers</div>
+    </div>
+    <div class="stat-cell">
+      <div class="stat-num">24/7</div>
+      <div class="stat-label">Uptime</div>
+    </div>
+    <div class="stat-cell">
+      <div class="stat-num">&lt;10ms</div>
+      <div class="stat-label">Average Ping</div>
+    </div>
+    <div class="stat-cell">
+      <div class="stat-num">∞</div>
+      <div class="stat-label">Good Times</div>
+    </div>
+  </div>
+</div>
+
+<!-- SERVERS -->
+<section id="servers">
+  <div class="section-header">
+    <span class="section-ornament">⸻ The Servers</span>
+    <div class="section-rule"></div>
+    <span class="section-num">01 / 02</span>
+  </div>
+
+  <div class="servers-grid">
+
+    <!-- CS2 -->
+    <div class="server-card">
+      <div class="card-top">
+        <div class="card-icon">🎯</div>
+        <span class="card-badge badge-online">● Live</span>
+      </div>
+      <div class="card-game-label">Counter-Strike 2</div>
+      <div class="card-name">Bartl CS2</div>
+      <div class="card-desc">Competitive 5v5 matchmaking. Custom maps and anti-cheat. 128-tick precision.</div>
+      <div class="card-ip-block">
+        <div class="ip-text-group">
+          <div class="ip-micro">Server IP</div>
+          <div class="ip-addr" id="ip-cs2">play.bartlporn:27015</div>
+        </div>
+        <button class="copy-btn" onclick="copyIP('ip-cs2', this)">Copy</button>
+      </div>
+      <a href="steam://connect/play.bartlporn:27015" class="join-btn">Join Server</a>
+    </div>
+
+    <!-- CSGO -->
+    <div class="server-card">
+      <div class="card-top">
+        <div class="card-icon">💥</div>
+        <span class="card-badge badge-online">● Live</span>
+      </div>
+      <div class="card-game-label">CS:GO — Classic</div>
+      <div class="card-name">Bartl CSGO</div>
+      <div class="card-desc">Classic CS:GO with custom plugins. Community-driven, 128-tick, no compromise.</div>
+      <div class="card-ip-block">
+        <div class="ip-text-group">
+          <div class="ip-micro">Server IP</div>
+          <div class="ip-addr" id="ip-csgo">csgo.bartlporn:27016</div>
+        </div>
+        <button class="copy-btn" onclick="copyIP('ip-csgo', this)">Copy</button>
+      </div>
+      <a href="steam://connect/csgo.bartlporn:27016" class="join-btn">Join Server</a>
+    </div>
+
+    <!-- Minecraft -->
+    <div class="server-card">
+      <div class="card-top">
+        <div class="card-icon">⛏️</div>
+        <span class="card-badge badge-online">● Live</span>
+      </div>
+      <div class="card-game-label">Minecraft — Java</div>
+      <div class="card-name">Bartl MC</div>
+      <div class="card-desc">Survival, creative, and mini-games. Custom plugins and an active community.</div>
+      <div class="card-ip-block">
+        <div class="ip-text-group">
+          <div class="ip-micro">Server IP</div>
+          <div class="ip-addr" id="ip-mc">mc.bartlporn</div>
+        </div>
+        <button class="copy-btn" onclick="copyIP('ip-mc', this)">Copy</button>
+      </div>
+      <button class="join-btn" onclick="copyIP('ip-mc', null)">Copy & Join</button>
+    </div>
+
+    <!-- Valheim -->
+    <div class="server-card">
+      <div class="card-top">
+        <div class="card-icon">🪓</div>
+        <span class="card-badge badge-online">● Live</span>
+      </div>
+      <div class="card-game-label">Valheim — Survival</div>
+      <div class="card-name">Bartl Valheim</div>
+      <div class="card-desc">Dedicated Viking world. Mods enabled. Bring your crew or die with honour.</div>
+      <div class="card-ip-block">
+        <div class="ip-text-group">
+          <div class="ip-micro">Server IP</div>
+          <div class="ip-addr" id="ip-val">val.bartlporn:2456</div>
+        </div>
+        <button class="copy-btn" onclick="copyIP('ip-val', this)">Copy</button>
+      </div>
+      <a href="steam://connect/val.bartlporn:2456" class="join-btn">Join Server</a>
+    </div>
+
+    <!-- Rust — Coming Soon -->
+    <div class="server-card">
+      <div class="card-top">
+        <div class="card-icon">🔥</div>
+        <span class="card-badge badge-soon">Coming Soon</span>
+      </div>
+      <div class="card-game-label">Rust — Survival PvP</div>
+      <div class="card-name">Bartl Rust</div>
+      <div class="card-desc">2x gather rate, weekly wipes. High-risk PvP for those with nerve. Launching soon.</div>
+      <div class="card-ip-block">
+        <div class="ip-text-group">
+          <div class="ip-micro">Server IP</div>
+          <div class="ip-addr" id="ip-rust" style="color:var(--muted)">rust.bartlporn:28015</div>
+        </div>
+        <button class="copy-btn" style="opacity:0.3; cursor:not-allowed;">Copy</button>
+      </div>
+      <button class="join-btn join-btn-disabled">Coming Soon</button>
+    </div>
+
+  </div>
+</section>
+
+<!-- HOW TO JOIN -->
+<section id="join" style="padding-top:0;">
+  <div class="section-header">
+    <span class="section-ornament">⸻ How to Join</span>
+    <div class="section-rule"></div>
+    <span class="section-num">02 / 02</span>
+  </div>
+
+  <div class="steps-grid">
+    <div class="step-card">
+      <div class="step-number">01</div>
+      <div class="step-title">Copy the IP</div>
+      <div class="step-body">Hit the Copy button on any server card to grab the address.</div>
+    </div>
+    <div class="step-card">
+      <div class="step-number">02</div>
+      <div class="step-title">Launch the Game</div>
+      <div class="step-body">Open the game. Steam users can click Join Server for a direct connection.</div>
+    </div>
+    <div class="step-card">
+      <div class="step-number">03</div>
+      <div class="step-title">Direct Connect</div>
+      <div class="step-body">Paste the IP into the server browser or direct connect field and confirm.</div>
+    </div>
+    <div class="step-card">
+      <div class="step-number">04</div>
+      <div class="step-title">Play</div>
+      <div class="step-body">You're in. Read the rules, respect the regulars, and enjoy the server.</div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">Bartlporn</div>
+  <div class="footer-tagline">Built for players. Running always.</div>
+  <div class="footer-copy">© 2026 Bartlporn — All rights reserved</div>
+</footer>
+
+<script>
+  // ── COPY ──
+  function copyIP(id, btn) {
+    const text = document.getElementById(id)?.textContent;
+    if (!text) return;
+    navigator.clipboard.writeText(text).then(() => {
+      if (btn) {
+        const orig = btn.textContent;
+        btn.textContent = 'Copied!';
+        btn.classList.add('copied');
+        setTimeout(() => { btn.textContent = orig; btn.classList.remove('copied'); }, 1600);
+      }
+    });
+  }
+
+  // ── PARTICLES ──
+  const canvas = document.getElementById('particles');
+  const ctx = canvas.getContext('2d');
+  let W, H, particles = [];
+
+  function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  for (let i = 0; i < 60; i++) {
+    particles.push({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      r: Math.random() * 1.2 + 0.2,
+      vx: (Math.random() - 0.5) * 0.15,
+      vy: (Math.random() - 0.5) * 0.15,
+      o: Math.random() * 0.4 + 0.05,
+      gold: Math.random() > 0.6
+    });
+  }
+
+  function drawParticles() {
+    ctx.clearRect(0, 0, W, H);
+    particles.forEach(p => {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = p.gold
+        ? `rgba(201,168,76,${p.o})`
+        : `rgba(143,163,188,${p.o * 0.5})`;
+      ctx.fill();
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < 0) p.x = W;
+      if (p.x > W) p.x = 0;
+      if (p.y < 0) p.y = H;
+      if (p.y > H) p.y = 0;
+    });
+    requestAnimationFrame(drawParticles);
+  }
+  drawParticles();
+
+  // ── CARD MOUSE GLOW ──
+  document.querySelectorAll('.server-card').forEach(card => {
+    card.addEventListener('mousemove', e => {
+      const rect = card.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * 100;
+      const y = ((e.clientY - rect.top) / rect.height) * 100;
+      card.style.setProperty('--mx', x + '%');
+      card.style.setProperty('--my', y + '%');
+    });
+  });
+</script>
+</body>
+</html>
